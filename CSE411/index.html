@@ -97,6 +97,6 @@ $('#reset3d').onclick=()=>{if(group){group.rotation.set(0,0,0);camera.position.s
 $('#animate3d').onclick=()=>{if(!group)return;let start=performance.now();function spin(t){if(!group)return;group.rotation.y=(t-start)*.0007;if(t-start<1800)requestAnimationFrame(spin)}requestAnimationFrame(spin)};
 window.addEventListener('resize',()=>{if(renderer&&camera){let c=$('#scene');renderer.setSize(c.clientWidth,c.clientHeight,false);camera.aspect=c.clientWidth/c.clientHeight;camera.updateProjectionMatrix();}});
 function renderExamBank(){const host=document.getElementById('examBank');host.innerHTML=examBank.map((x,i)=>`<div class="quiz" style="margin:10px 0"><b>${i+1}. ${x.q}</b><div class="ar">${x.ar}</div><button class="choice" onclick="this.nextElementSibling.style.display='block'">اكشف الإجابة</button><div class="answer"><b>${x.a}</b><div class="ar">${x.ar}</div></div></div>`).join('');}
-renderExamBank();
+
 show(0);
 </script></body></html>

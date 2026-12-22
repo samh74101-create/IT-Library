@@ -75,7 +75,16 @@ const examBank=[
 let index=0,done=new Set(),scene,renderer,camera,group,raf;
 const $=s=>document.querySelector(s);
 function termArabic(term,desc){const d={"Compiler":"برنامج يترجم لغة المصدر إلى لغة هدف مكافئة.","Interpreter":"مفسّر ينفذ تعليمة بعد ترجمتها ثم ينتقل للتالية.","Front End":"الجزء الأمامي المسؤول عن التحليل.","Back End":"الجزء الخلفي الذي ينتج الشيفرة الهدف.","Lexical Analysis":"التحليل المعجمي وتجهيز الرموز.","Syntax Analysis":"التحليل النحوي وفحص تركيب الجملة.","Semantic Analysis":"التحليل الدلالي وفحص المعنى.","Symbol Table":"جدول يحفظ معلومات المعرّفات.","Pattern":"قالب يصف شكل الـ Lexeme.","Lexeme":"تسلسل الأحرف الفعلي المطابق للنمط.","Token":"رمز يمثل فئة معجمية.","NFA":"آلة منتهية غير حتمية.","DFA":"آلة منتهية حتمية.","IR":"التمثيل الوسيط.","DAG":"رسم موجه لا يحتوي دورات.","TAC":"شيفرة ثلاثية العناوين.","Optimization":"تحسين الشيفرة مع الحفاظ على معناها."};return d[term]||"المعنى بالعربي: "+desc;}
-function updateProgress(){let n=done.size;$('#progress').style.width=(n/lessons.length*100)+'%';$('#progressText').textContent='إنجاز الدروس: '+n+' من '+lessons.length;}
+function updateProgress(){let n=done.size;$('#progress').style.width=(n/lessons.length*100)+'%';$('#progressText').textContent='إنجاز الدروس: '+n+' من '+lessons.length;}function updateProgress(){
+  let n = done.size;
+  if ($('#progress')) {
+    $('#progress').style.width = (n / lessons.length * 100) + '%';
+  }
+  if ($('#progressText')) {
+    $('#progressText').textContent =
+      'إنجاز الدروس: ' + n + ' من ' + lessons.length;
+  }
+}
 function renderToc(){ $('#toc').innerHTML=lessons.map((l,i)=>`<button class="${i===index?'active':''}" data-i="${i}">${l.ch} · ${l.title}</button>`).join('');document.querySelectorAll('#toc button').forEach(b=>b.onclick=()=>show(+b.dataset.i));}
 function show(i){index=Math.max(0,Math.min(lessons.length-1,i));let l=lessons[index];$('#leftPage').innerHTML=`<div class="eyebrow">${l.ch} · EXAM-FOCUSED LESSON</div><h1>${l.title}</h1><p class="subtitle">${l.core}</p><div class="box gold"><b>Formula / Key Principle</b><div class="en">${l.principle}</div></div><h2>Lesson Notes</h2>${l.body}<h2>Key Vocabulary</h2><div class="terms">${l.terms.map(t=>`<div class="term"><b>${t[0]}</b><span>${t[1]}</span><em class="bilingual-term">${termArabic(t[0],t[1])}</em></div>`).join('')}</div><div class="ar-explain"><b>${arabicLessons[index].heading}</b><br>${arabicLessons[index].explain}<br><br>${arabicLessons[index].detail}</div><div class="exam-focus"><strong>⭐ تركيز الامتحان:</strong><br>${arabicLessons[index].focus}</div><div class="page-no">${index+1}</div><div class="signature">م/ سامح</div>`;
 $('#rightPage').querySelector('.diagram').style.display='block';$('#quiz').innerHTML=`<div class="eyebrow">PREDICT · THEN REVEAL</div><p>${l.quizQ}</p>${l.opts.map((o,j)=>`<button class="choice" data-j="${j}">${String.fromCharCode(65+j)}. ${o}</button>`).join('')}<div class="answer" id="answer"><b>Why?</b><br>${l.why}<br><span class="ar">جرّب تشرحها لنفسك بجملة واحدة حتى تثبت المعلومة.</span></div>`;

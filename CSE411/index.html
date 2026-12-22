@@ -92,7 +92,13 @@ document.querySelectorAll('.choice').forEach(b=>b.onclick=()=>{let j=+b.dataset.
 $('#mark').onclick=()=>{done.add(index);$('#mark').textContent='✓ Lesson completed';updateProgress();};$('#mark').textContent=done.has(index)?'✓ Lesson completed':'Mark lesson complete';
 renderToc();draw3D(l.kind);}
 $('#prev').onclick=()=>show(index-1);$('#next').onclick=()=>show(index+1);
-function draw3D(kind){const canvas=$('#scene');if(renderer){renderer.dispose();}renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(canvas.clientWidth,canvas.clientHeight,false);scene=new THREE.Scene();camera=new THREE.PerspectiveCamera(42,canvas.clientWidth/canvas.clientHeight,.1,100);camera.position.set(4,3.2,6);camera.lookAt(0,0,0);scene.add(new THREE.AmbientLight(0xffffff,1.2));let light=new THREE.DirectionalLight(0xffe5bd,2);light.position.set(3,5,4);scene.add(light);group=new THREE.Group();scene.add(group);
+function draw3D(kind){
+const canvas=$('#scene');
+if(raf) cancelAnimationFrame(raf);
+if(typeof THREE === 'undefined'){
+  drawFallback(kind);
+  return;
+}if(renderer){renderer.dispose();}renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(canvas.clientWidth,canvas.clientHeight,false);scene=new THREE.Scene();camera=new THREE.PerspectiveCamera(42,canvas.clientWidth/canvas.clientHeight,.1,100);camera.position.set(4,3.2,6);camera.lookAt(0,0,0);scene.add(new THREE.AmbientLight(0xffffff,1.2));let light=new THREE.DirectionalLight(0xffe5bd,2);light.position.set(3,5,4);scene.add(light);group=new THREE.Group();scene.add(group);
 const mat=new THREE.MeshStandardMaterial({color:0x7895a8,roughness:.45,metalness:.05,wireframe:true});
 function node(x,y,z,label){let m=new THREE.Mesh(new THREE.SphereGeometry(.25,16,12),mat);m.position.set(x,y,z);group.add(m);let c=new THREE.Mesh(new THREE.SphereGeometry(.07,10,8),new THREE.MeshBasicMaterial({color:0xc59e58}));c.position.set(x,y,z);group.add(c);}
 function edge(a,b){let d=new THREE.Vector3(...b).sub(new THREE.Vector3(...a));let m=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,d.length(),8),new THREE.MeshStandardMaterial({color:0x536f83}));m.position.copy(new THREE.Vector3(...a).add(new THREE.Vector3(...b)).multiplyScalar(.5));m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());group.add(m);}
@@ -102,7 +108,52 @@ else if(kind==='nfa'||kind==='automata'){pts=[[-1.8,0,0],[-.6,0,0],[.6,0,0],[1.8
 else if(kind==='compiler'||kind==='phases'){pts=[[-1.8,0,0],[-.6,0,0],[.6,0,0],[1.8,0,0]];[[0,1],[1,2],[2,3]].forEach(([a,b])=>edge(pts[a],pts[b]));pts.forEach(p=>node(...p));}
 else{for(let i=0;i<6;i++){let a=i*Math.PI/3;node(Math.cos(a)*1.3,Math.sin(a)*1.3,0);if(i)edge([Math.cos((i-1)*Math.PI/3)*1.3,Math.sin((i-1)*Math.PI/3)*1.3,0],[Math.cos(a)*1.3,Math.sin(a)*1.3,0]);}}
 let dragging=false,px=0,py=0;canvas.onpointerdown=e=>{dragging=true;px=e.clientX;py=e.clientY;canvas.setPointerCapture(e.pointerId)};canvas.onpointerup=()=>dragging=false;canvas.onpointermove=e=>{if(dragging){group.rotation.y+=(e.clientX-px)*.01;group.rotation.x+=(e.clientY-py)*.01;px=e.clientX;py=e.clientY;}};function loop(){raf=requestAnimationFrame(loop);renderer.render(scene,camera)}loop();}
-$('#reset3d').onclick=()=>{if(group){group.rotation.set(0,0,0);camera.position.set(4,3.2,6);camera.lookAt(0,0,0);}};
+function drawFallback(kind){
+  const c = $('#scene');
+  c.width = c.clientWidth || 600;
+  c.height = c.clientHeight || 300;
+
+  const ctx = c.getContext('2d');
+  if(!ctx) return;
+
+  const w = c.width;
+  const h = c.height;
+  let pts, edges;
+
+  if(kind==='dag'||kind==='tac'){
+    pts=[[.15,.2],[.35,.5],[.65,.5],[.85,.8],[.5,.9]];
+    edges=[[0,1],[0,2],[1,3],[2,3],[3,4]];
+  }else if(kind==='nfa'||kind==='automata'||
+           kind==='compiler'||kind==='phases'){
+    pts=[[.15,.5],[.38,.5],[.62,.5],[.85,.5]];
+    edges=[[0,1],[1,2],[2,3]];
+  }else{
+    pts=Array.from({length:6},(_,i)=>{
+      const a=i*Math.PI/3;
+      return [.5+.3*Math.cos(a),.5+.35*Math.sin(a)];
+    });
+    edges=[[0,1],[1,2],[2,3],[3,4],[4,5],[5,0]];
+  }
+
+  ctx.clearRect(0,0,w,h);
+  ctx.strokeStyle='#7895a8';
+  ctx.lineWidth=3;
+
+  edges.forEach(([a,b])=>{
+    ctx.beginPath();
+    ctx.moveTo(pts[a][0]*w,pts[a][1]*h);
+    ctx.lineTo(pts[b][0]*w,pts[b][1]*h);
+    ctx.stroke();
+  });
+
+  pts.forEach(([x,y],i)=>{
+    ctx.beginPath();
+    ctx.arc(x*w,y*h,12,0,Math.PI*2);
+    ctx.fillStyle='#c59e58';
+    ctx.fill();
+    ctx.stroke();
+  });
+}$('#reset3d').onclick=()=>{if(group){group.rotation.set(0,0,0);camera.position.set(4,3.2,6);camera.lookAt(0,0,0);}};
 $('#animate3d').onclick=()=>{if(!group)return;let start=performance.now();function spin(t){if(!group)return;group.rotation.y=(t-start)*.0007;if(t-start<1800)requestAnimationFrame(spin)}requestAnimationFrame(spin)};
 window.addEventListener('resize',()=>{if(renderer&&camera){let c=$('#scene');renderer.setSize(c.clientWidth,c.clientHeight,false);camera.aspect=c.clientWidth/c.clientHeight;camera.updateProjectionMatrix();}});
 function renderExamBank(){const host=document.getElementById('examBank');host.innerHTML=examBank.map((x,i)=>`<div class="quiz" style="margin:10px 0"><b>${i+1}. ${x.q}</b><div class="ar">${x.ar}</div><button class="choice" onclick="this.nextElementSibling.style.display='block'">اكشف الإجابة</button><div class="answer"><b>${x.a}</b><div class="ar">${x.ar}</div></div></div>`).join('');}
